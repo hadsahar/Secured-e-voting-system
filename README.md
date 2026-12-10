@@ -1,9 +1,11 @@
 # ![logo](images/logo.png) Secure e-Voting System
 
-Online voting system built around three security goals: **authentication**, **integrity** and **confidentiality**.
+Prototype online voting system built around three security goals: **authentication**, **integrity** and **confidentiality**.
 
 B.Sc. Software Engineering final project (Afeka College of Engineering, Cyber and Data Security track).
-**First place in a national software competition.**
+**First place in a national software competition.** Academic proof of concept, not for production use.
+
+**My contribution (Sahar Hezkia):** together with Guy Rinsky, designed the voting protocol and the voter-verification codes and wrote the cryptography, including an RSA implementation from scratch.
 
 ---
 
