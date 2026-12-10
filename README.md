@@ -79,3 +79,5 @@ To use MySQL instead of SQLite, set `DB_HOST`, `DB_USER`, `DB_PASSWORD` (and opt
 Sahar Hezkia, Guy Rinsky and Miriam Asraf.
 
 Sahar and Guy owned the security design: the voting protocol, the per-voter verification codes and the cryptography. That includes an RSA implementation written from scratch, so the project would not depend on code we didn't write. It is a proof of concept with toy key sizes, not meant for production.
+
+Miriam owned the web application and the AI components: document recognition, OCR verification and face recognition.
