@@ -64,6 +64,7 @@ Detailed design notes: [`DjangoWebApp/README.md`](DjangoWebApp/README.md) · [`S
 
 ## Running locally
 
+Requires **Python 3.10** (Django 5.2 needs 3.10 or later, and the pinned TensorFlow 2.9 and PyTorch 1.11 stop at 3.10).
 Configuration comes from environment variables. No secrets are kept in the code.
 
 ```bash
@@ -71,10 +72,27 @@ cd DjangoWebApp
 pip install -r requirements.txt
 export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
 export DJANGO_DEBUG=True
-cd src && python manage.py migrate && python manage.py runserver
+cd src
+python manage.py makemigrations candidate document election vote voter
+python manage.py migrate
+python manage.py runserver
 ```
 
 To use MySQL instead of SQLite, set `DB_HOST`, `DB_USER`, `DB_PASSWORD` (and optionally `DB_NAME`, `DB_PORT`).
+
+Vote counting calls a prebuilt Windows binary of the SMPC code (`DjangoWebApp/src/ApplyVote.exe`), so that step runs on Windows only for now.
+
+## Security checks
+
+Every push and pull request runs [`.github/workflows/security.yml`](.github/workflows/security.yml):
+
+| Check | Tool | Blocks the build |
+|---|---|---|
+| Secrets in the code and its full history | Gitleaks | Yes |
+| Unsafe Python patterns, medium severity and up | Bandit | Yes |
+| Known vulnerabilities in pinned dependencies | pip-audit | Not yet: report in the run summary |
+
+The dependency audit reports rather than blocks because the 2022 ML stack (TensorFlow, PyTorch, OpenCV) carries many published vulnerabilities, and upgrading it is its own piece of work. Dependabot opens weekly update pull requests for the Python packages and the workflow's actions, which are pinned to commit SHAs.
 
 ## Team
 

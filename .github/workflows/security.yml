@@ -1,0 +1,99 @@
+# Security checks on every push and pull request.
+#
+# Blocking: secrets in the code or its history (Gitleaks), and unsafe Python
+# patterns at medium severity or higher (Bandit). These are deterministic:
+# the same commit gives the same answer, so a red build always means something.
+#
+# Reported, not blocking yet: known vulnerabilities in pinned dependencies
+# (pip-audit). The 2022 ML stack (TensorFlow 2.9, PyTorch 1.11, OpenCV 4.5)
+# carries hundreds of published CVEs, and upgrading it is its own piece of
+# work. Until then the report is kept as an artifact and in the run summary,
+# rather than a gate that is always red and gets ignored.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history, not only the last commit
+      - name: Install Gitleaks (pinned version, checksum verified)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan code and history
+        run: ./gitleaks git --redact --verbose --exit-code 1 .
+
+  sast:
+    name: Python code (Bandit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install Bandit
+        run: pip install bandit==1.9.4
+      - name: Source compiles
+        run: python -m compileall -q DjangoWebApp/src
+      - name: Scan for unsafe patterns
+        # Test files are excluded: they load trusted fixtures with pickle.
+        run: >
+          bandit -r DjangoWebApp/src
+          --exclude '*/tests.py'
+          --severity-level medium
+          --confidence-level medium
+
+  dependencies:
+    name: Dependencies (pip-audit, report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install pip-audit
+        run: pip install pip-audit==2.10.1
+      - name: Audit pinned versions
+        # --no-deps --disable-pip: check the exact pins against the advisory
+        # database without installing the (multi-gigabyte) ML stack.
+        run: |
+          set +e
+          pip-audit -r DjangoWebApp/requirements.txt --no-deps --disable-pip \
+            --progress-spinner off --format markdown --output pip-audit.md
+          status=$?
+          {
+            echo "## Known vulnerabilities in pinned dependencies"
+            echo
+            cat pip-audit.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::pip-audit found vulnerable dependencies (report only, see the run summary)"
+          fi
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pip-audit-report
+          path: pip-audit.md
+          retention-days: 30

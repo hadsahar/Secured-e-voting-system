@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django local state
+db.sqlite3
+DjangoWebApp/src/static_files/
+
+# Secrets and local config
+.env
+*.env

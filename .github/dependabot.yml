@@ -1,0 +1,13 @@
+# Weekly update pull requests for Python dependencies and the GitHub actions above.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /DjangoWebApp
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

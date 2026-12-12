@@ -43,7 +43,6 @@ INSTALLED_APPS = [
     'candidate',
     'document',
     'voter',
-    'authentication',
     'vote',
     #'django_js_logger',
     #'custom_admin',
@@ -132,8 +131,6 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 
 USE_I18N = True
-
-USE_L10N = True
 
 USE_TZ = True
 

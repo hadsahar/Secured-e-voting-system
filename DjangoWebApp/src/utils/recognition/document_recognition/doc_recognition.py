@@ -44,7 +44,8 @@ class SiameseModel:
     # load checkpoint from path
     def load(self, path):
         map_location = DEVICE.type if DEVICE.type=='cpu' else None
-        self.model.load_state_dict(torch.load(path, map_location=map_location)['model_state_dict'])
+        # Loads the project's own model checkpoint from static files, never user input.
+        self.model.load_state_dict(torch.load(path, map_location=map_location)['model_state_dict'])  # nosec B614
         self.model.eval()
     
     def _get_batch(self, image):
