@@ -13,27 +13,20 @@ from utils.recognition.document_recognition.documents import ID, DRIVING_LICENSE
 from utils.session_utils.helper import get_vectors, case_admin, get_voter, get_vote, check_key_in_session
 from vote.models import Vote
 from utils.files_handler import open_file
-import pandas as pd
+from django.contrib import messages
+from .voters_file import DOCUMENT_FIELDS, VotersFileError, parse_voters_file
 
 class UploadVotersView(View):
     def get(self, request, *args, **kwargs):
         if not admin.site.has_election(request):
             voters_form = VotersForm()
-            format_msg = "id_num (required), id (required), driving_license (can be None) and passport (can be None)."
-            
-            docs =      [{'name':'id', 
-                        'columns':['id_num', 'heb_first_name', 'heb_last_name', 'birth_date', 'gen_date', 'exp_date'], 
-                        'images_input_name':'id_images'},
-                        {'name':'driving_license', 
-                        'columns':['id_num', 'first_name', 'last_name', 
-                                    'heb_first_name', 'heb_last_name', 
-                                    'license_num', 'unique_num',
-                                    'birth_date', 'gen_date', 'exp_date'], 
-                        'images_input_name':'driving_license_images'},
-                        {'name':'passport', 
-                        'columns':['id_num', 'first_name','last_name','passport_num', 'gender', 'birth_date', 'gen_date', 'exp_date'],
-                        'images_input_name':'passport_images'}]
-        
+            format_msg = "a JSON list with one object per voter, with the keys id_num (required), id (required), driving_license (can be null) and passport (can be null)"
+            images_inputs = {'id': 'id_images',
+                             'driving_license': 'driving_license_images',
+                             'passport': 'passport_images'}
+            docs = [{'name': name, 'columns': list(fields), 'images_input_name': images_inputs[name]}
+                    for name, fields in DOCUMENT_FIELDS.items()]
+
             context = {'form':voters_form, 'format_msg':format_msg, 'docs':docs}
             return render(request, "upload_voters.html", context)
         return HttpResponseRedirect('/admin')
@@ -41,17 +34,21 @@ class UploadVotersView(View):
     def post(self, request, *args, **kwargs):
         voters_form = VotersForm(request.POST, request.FILES)
         if voters_form.is_valid():
-            voters_csv = voters_form.cleaned_data['voters']
-            voters_df = pd.read_pickle(voters_csv)
-            self._create_voter_from_df(voters_df, 
-                                       request.FILES.getlist('id_images'), 
-                                       request.FILES.getlist('driving_license_images'), 
-                                       request.FILES.getlist('passport_images'))
+            try:
+                # Uploaded files are parsed as JSON, never unpickled.
+                voters = parse_voters_file(voters_form.cleaned_data['voters'])
+            except VotersFileError as error:
+                messages.error(request, str(error))
+                return HttpResponseRedirect(request.path)
+            self._create_voters(voters,
+                                request.FILES.getlist('id_images'),
+                                request.FILES.getlist('driving_license_images'),
+                                request.FILES.getlist('passport_images'))
             
         return HttpResponseRedirect('/admin')
   
-    def _create_voter_from_df(self, voters_df, id_images, driving_license_images, passport_images):
-        for index, row in voters_df.iterrows():
+    def _create_voters(self, voters, id_images, driving_license_images, passport_images):
+        for row in voters:
             if row['id'] is not None:
                 id_data = row['id']
                 id_num = id_data['id_num']
