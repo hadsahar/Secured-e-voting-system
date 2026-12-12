@@ -7,6 +7,7 @@ venv/
 # Django local state
 db.sqlite3
 DjangoWebApp/src/static_files/
+DjangoWebApp/src/private/
 
 # Secrets and local config
 .env

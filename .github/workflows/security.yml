@@ -58,7 +58,7 @@ jobs:
         run: python -m compileall -q DjangoWebApp/src
       - name: Voters file parser tests (no Django or ML stack needed)
         working-directory: DjangoWebApp/src
-        run: python -m unittest voter.test_voters_file -v
+        run: python -m unittest voter.test_voters_file voter.test_voter_cards -v
       - name: Scan for unsafe patterns
         # Test files are excluded: they load trusted fixtures with pickle.
         run: >

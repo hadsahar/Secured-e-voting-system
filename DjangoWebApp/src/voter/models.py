@@ -7,7 +7,7 @@ from django.conf import settings
 from document.models import IdDocument, DrivingLicenseDocument, PassportDocument
 from vote.models import Vote
 from vote.validators import unique_code_validator, party_code_validator
-import os
+from voter.voter_cards import append_voter_card
 
 class VoterQuerySet(models.query.QuerySet):
     def get_or_create(self, data, id_scan, driving_license_scan=None, passport_scan=None):
@@ -100,15 +100,12 @@ class Voter(models.Model):
                 raise ValueError(f'Party code should be a hexadecimal string of size 6, but got {candidate_code}.')
             
             
-        if not os.path.exists(settings.VOTERS_CSV_PATH):
-            dir_path = os.path.split(settings.VOTERS_CSV_PATH)[0]
-            os.mkdir(dir_path)
-        
         voter_data = {'id':id_num, 'unique_num':unique_num}
         voter_data.update(candidate_codes)
-        
-        with open(settings.VOTERS_CSV_PATH, 'a') as f:
-            f.write(str(voter_data)+'\n')
+
+        public_dirs = [settings.STATIC_ROOT, *settings.STATICFILES_DIRS,
+                       getattr(settings, 'MEDIA_ROOT', '')]
+        append_voter_card(settings.VOTER_CARDS_PATH, voter_data, public_dirs)
             
 @receiver(post_delete, sender=Voter)
 def auto_delete_all_related_with_voter(sender, instance, **kwargs):

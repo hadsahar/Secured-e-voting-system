@@ -145,7 +145,10 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, "static"),
 ]
 
-VOTERS_CSV_PATH = os.path.join(os.path.join(STATIC_ROOT, 'voters'), 'voters.txt')
+# Voter card records hold each voter's personal code, so they live outside every
+# served directory. Set VOTER_CARDS_DIR to keep them elsewhere in production.
+VOTER_CARDS_DIR = os.environ.get('VOTER_CARDS_DIR', os.path.join(BASE_DIR, 'private', 'voter_cards'))
+VOTER_CARDS_PATH = os.path.join(VOTER_CARDS_DIR, 'voter_cards.jsonl')
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
