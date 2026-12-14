@@ -84,7 +84,7 @@ scikit-image==0.19.2
 scikit-learn==1.1.1
 scipy==1.8.1
 six==1.16.0
-soupsieve==2.3.2.post1
+soupsieve==4.1.4
 sqlparse==0.6.1
 stack-data==0.2.0
 tensorboard==2.9.0
