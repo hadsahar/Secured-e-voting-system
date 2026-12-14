@@ -62,7 +62,7 @@ parso==0.8.3
 pickleshare==0.7.5
 Pillow==9.1.1
 prompt-toolkit==3.0.29
-protobuf==3.19.4
+protobuf==7.37.0
 pure-eval==0.2.2
 pyasn1==0.4.8
 pyasn1-modules==0.2.8
