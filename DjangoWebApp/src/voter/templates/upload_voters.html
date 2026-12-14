@@ -2,14 +2,19 @@
 {% load i18n static %}
 
 {% block content_title %}<h1>Upload voters data</h1>{% endblock %}
-{% block content_subtitle %}<h2>Upload pickle csv file with voters data</h2>{% endblock %}
+{% block content_subtitle %}<h2>Upload a JSON file with voters data</h2>{% endblock %}
 {% block content_data%}
+    {% if messages %}
+    <ul class="messagelist">
+        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
     <div class="submit-row">
         <form method = "post" enctype="multipart/form-data">
             {% csrf_token %}{{ form.as_p }}
-            <p>file must contain the following columns: {{ format_msg }}.</p>
+            <p>The file must be {{ format_msg }}.</p>
             {% for doc in docs %}
-                <p> {{ doc.name }} value must be a dictionary with following labels: {{ doc.columns }}.</p>
+                <p>{{ doc.name }} must be an object with these string fields: {{ doc.columns|join:", " }}.</p>
             {% endfor %}
 
             <h2>Upload documents images (ID is required!)</h2>

@@ -1,9 +1,10 @@
 from django import forms 
 from django.forms import ModelForm
+from django.core.validators import FileExtensionValidator
 from .models import Voter
 
 class VotersForm(forms.Form):
-    voters = forms.FileField()
+    voters = forms.FileField(validators=[FileExtensionValidator(['json'])])
     
 class VoterImagesForm(forms.Form):
     id_face_image = forms.FileField(label="ID face image")
