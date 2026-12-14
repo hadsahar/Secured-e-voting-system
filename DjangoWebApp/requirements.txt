@@ -103,7 +103,7 @@ traitlets==5.2.2.post1
 typing_extensions==4.2.0
 tzdata==2022.1
 urllib3==1.26.9
-wcwidth==0.2.5
+wcwidth==0.9.6
 Werkzeug==2.1.2
 wrapt==1.14.1
 yoloface==0.0.4
